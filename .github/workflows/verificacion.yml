@@ -1,0 +1,95 @@
+name: Verificación continua de evidencia
+
+# Evidencia de que la verificación ocurre EN el flujo y no al final del ciclo.
+# Cada ejecución de este pipeline es un registro auditable para la gate G3.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  par-de-metricas:
+    name: Par de métricas acopladas (función de aptitud)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar entorno
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: pip install -r metricas/requirements.txt
+
+      - name: Calcular lead time y ejecuciones verdes
+        run: python metricas/calcular_metricas.py metricas/datos/flujo_piloto.csv
+        # Sale con codigo 2 si el porcentaje de ejecuciones verdes cae por debajo
+        # del umbral del 85 %, lo que hace fallar el pipeline (ADR-002).
+
+  trazabilidad:
+    name: Integridad de la trazabilidad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar que existen las cinco matrices
+        run: |
+          for m in MT-01 MT-02 MT-03 MT-04 MT-05; do
+            test -n "$(ls docs/trazabilidad/${m}-* 2>/dev/null)" \
+              || { echo "Falta la matriz ${m}"; exit 1; }
+          done
+          echo "Las cinco matrices de trazabilidad están presentes."
+
+      - name: Verificar cobertura de criterios de aceptación
+        run: |
+          total=$(grep -ho "@CA-[0-9]\+" docs/criterios-aceptacion/*.feature | sort -u | wc -l)
+          echo "Criterios de aceptación etiquetados: ${total}"
+          test "${total}" -ge 12 || { echo "Se esperaban al menos 12 criterios"; exit 1; }
+
+      - name: Verificar que cada criterio está referenciado en MT-01
+        run: |
+          faltantes=0
+          for ca in $(grep -ho "@CA-[0-9]\+" docs/criterios-aceptacion/*.feature | sort -u | tr -d '@'); do
+            grep -q "${ca}" docs/trazabilidad/MT-01-requisito-prueba.md \
+              || { echo "El criterio ${ca} no aparece en MT-01"; faltantes=1; }
+          done
+          test "${faltantes}" -eq 0
+          echo "Trazabilidad criterio → requisito verificada."
+
+  decisiones:
+    name: Registros de decisión arquitectónica
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar que cada ADR declara alternativas y consecuencias
+        run: |
+          for adr in docs/adr/ADR-*.md; do
+            grep -q "## Opciones consideradas" "$adr" \
+              || { echo "$adr no registra alternativas"; exit 1; }
+            grep -q "## Consecuencias" "$adr" \
+              || { echo "$adr no registra consecuencias"; exit 1; }
+          done
+          echo "Todos los ADR registran alternativas y consecuencias."
+
+  app-escritorio:
+    name: Reglas de negocio de la aplicación JavaFX
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compilar y ejecutar pruebas
+        working-directory: app-escritorio
+        run: mvn -B test
+        # Verifica que el calculo del par de metricas coincida con el script de
+        # referencia y que las politicas de WIP del ADR-001 se hagan cumplir.

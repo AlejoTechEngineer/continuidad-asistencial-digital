@@ -1,0 +1,62 @@
+/* Tema visual de la aplicación de evidencia. */
+
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 12px;
+    -fx-background-color: white;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #E8ECF3;
+    -fx-padding: 6 16 6 16;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #1F3864;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #F4F6FA;
+}
+
+.table-view {
+    -fx-border-color: #DDE3EC;
+}
+
+.table-view .column-header {
+    -fx-background-color: #EDF1F7;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #1F3864;
+    -fx-font-weight: bold;
+}
+
+.titled-pane > .title {
+    -fx-background-color: #EDF1F7;
+    -fx-font-weight: bold;
+}
+
+.chart-plot-background {
+    -fx-background-color: #FBFCFE;
+}
+
+.chart-title {
+    -fx-text-fill: #1F3864;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.default-color0.chart-series-line { -fx-stroke: #1F3864; }
+.default-color0.chart-line-symbol { -fx-background-color: #1F3864, white; }
+.default-color0.chart-bar { -fx-bar-fill: #17A2B8; }
+
+.button {
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
